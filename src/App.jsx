@@ -163,6 +163,16 @@ t.id === billId ? updated : t
      alert('Could not delete bill: ' + err.message);
    }
  };
+ if (window.location.pathname.startsWith('/b/')) {
+ return (
+<main className="page">
+<h2>Shared Bill Debug</h2>
+<p>Loading: {String(loading)}</p>
+<p>Error: {error || 'None'}</p>
+<p>Bill loaded: {String(!!sharedBill)}</p>
+</main>
+ );
+}
  if (loading) {
    return <main className="page">Loading shared bill...</main>;
  }
