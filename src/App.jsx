@@ -171,10 +171,17 @@ t.id === billId ? updated : t
    return <main className="page">{error}</main>;
  }
  if (view.name === 'shared') {
-   return sharedBill
-     ? <Summary bill={sharedBill} readOnly />
-     : <main className="page">Bill not found.</main>;
- }
+ return (
+<>
+<Nav active="history" go={go} hideTabs />
+<div className="shared-summary">
+       {sharedBill
+         ? <Summary bill={sharedBill} readOnly />
+         : <main className="page">Bill not found.</main>}
+</div>
+</>
+ );
+}
  const bill = view.name === 'summary'
    ? data.transactions.find((t) => t.id === view.id)
    : null;
