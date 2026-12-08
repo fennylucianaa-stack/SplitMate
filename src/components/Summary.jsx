@@ -6,8 +6,14 @@ import { fmt } from '../utils/money';
 import { summaryText, personText, whatsappUrl, copyText, dateText } from '../utils/share';
 const Row = ({ k, v, neg }) => (v ? <div className="row"><span>{k}</span><span>{neg ? '-' : ''}{fmt(v)}</span></div> : null);
 export default function Summary({
- bill, go, onEdit, onDuplicate, onDelete, onTogglePaid,
- shareUrl, readOnly = false
+ bill,
+ go,
+ onEdit,
+ onDuplicate,
+ onDelete,
+ onTogglePaid,
+ shareUrl = '',
+ readOnly = false
 }) {
  const r = useMemo(() => computeBill(bill), [bill]);
  const [msg, setMsg] = useState('');
