@@ -89,19 +89,25 @@ export default function Summary({
 </div>
            )}
            {isHost ? (
-<small>Paid upfront as host</small>
-           ) : (
-             !readOnly && (
+<div className="paid-status">
+<span className="badge paid">✓ Host · Paid upfront</span>
+</div>
+) : readOnly ? (
+<div className="paid-status">
+<span className={`badge ${paid ? 'paid' : 'unpaid'}`}>
+     {paid ? '✓ Paid' : 'Not paid yet'}
+</span>
+</div>
+) : (
 <label className="paidrow">
 <input
-                   type="checkbox"
-                   checked={paid}
-                   onChange={() => onTogglePaid(bill.id, p.id)}
-                 />
+     type="checkbox"
+     checked={paid}
+     onChange={() => onTogglePaid(bill.id, p.id)}
+   />
 <span>{paid ? 'Transferred ✓' : 'Mark as transferred'}</span>
 </label>
-             )
-           )}
+)}
 <div className="acts">
 <button onClick={() => copy(personText(bill, p))}>
 <Copy size={15} /> Copy
