@@ -62,3 +62,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0}
 .cta:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pd)}
 .nav .on{background:var(--l);border-radius:12px}
 .card{border-radius:18px}
+.shared-summary .page {
+ padding-top: 28px;
+ padding-bottom: 40px;
+}
