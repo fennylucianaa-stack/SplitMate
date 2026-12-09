@@ -127,12 +127,22 @@ export default function Summary({
 <div className="stack">
        {shareUrl && !readOnly && (
 <>
-<button className="btn" onClick={() => copy(shareUrl)}>
+<button
+     className="btn"
+     onClick={() => copy(all + '\n\nLink Bill:\n' + shareUrl)}
+>
 <Link size={16} /> Copy Bill Link
 </button>
-<a className="btn wa" href={whatsappUrl('Here is our bill: ' + shareUrl)} target="_blank" rel="noreferrer">
+<a
+     className="btn wa"
+     href={whatsappUrl(all + '\n\nLink Bill:\n' + shareUrl)}
+     target="_blank"
+     rel="noreferrer"
+>
 <Share2 size={16} /> Share Bill Link to WhatsApp
 </a>
+</>
+)}
 </>
        )}
 <button className="btn" onClick={() => copy(all)}>
