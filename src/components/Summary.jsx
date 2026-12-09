@@ -127,39 +127,27 @@ export default function Summary({
        );
      })}
 <div className="stack">
-       {shareUrl && !readOnly && (
-<>
 <button
-             className="btn"
-             onClick={() => copy(all + '\n\nLink Bill:\n' + shareUrl)}
+   className="btn"
+   onClick={() => copy(all + (shareUrl ? '\n\nLink Bill:\n' + shareUrl : ''))}
 >
 <Link size={16} /> Copy Bill Link
 </button>
 <a
-             className="btn wa"
-             href={whatsappUrl(all + '\n\nLink Bill:\n' + shareUrl)}
-             target="_blank"
-             rel="noreferrer"
+   className="btn wa"
+   href={whatsappUrl(all + (shareUrl ? '\n\nLink Bill:\n' + shareUrl : ''))}
+   target="_blank"
+   rel="noreferrer"
 >
-<Share2 size={16} /> Share Bill Link to WhatsApp
+<Share2 size={16} /> Share Bill
 </a>
-</>
-       )}
-       {!readOnly && (
+ {!readOnly && (
 <div className="acts">
-<button onClick={() => onEdit(bill)}>
-<Pencil size={15} /> Edit
-</button>
-<button onClick={() => onDuplicate(bill)}>
-<Copy size={15} /> Duplicate
-</button>
-<button className="danger" onClick={() => onDelete(bill)}>
-<Trash2 size={15} /> Delete
-</button>
+<button onClick={() => onEdit(bill)}><Pencil size={15} /> Edit</button>
+<button onClick={() => onDuplicate(bill)}><Copy size={15} /> Duplicate</button>
+<button className="danger" onClick={() => onDelete(bill)}><Trash2 size={15} /> Delete</button>
 </div>
-       )}
-</div>
-     {msg && <div className="toast">{msg}</div>}
+ )}
 </div>
  );
 }
