@@ -37,7 +37,9 @@ export default function Summary({
 <h2>{bill.name}</h2>
        {st.all && <span className="badge paid">PAID</span>}
 </div>
-<small>{dateText(bill.date)} · {bill.participants.length} participants · {bill.mode === 'equal' ? 'Equal split' : 'Item-based split'}</small>
+<small>
+       {dateText(bill.date)} · {bill.participants.length} participants · {bill.mode === 'equal' ? 'Equal split' : 'Item-based split'}
+</small>
      {bill.notes && <p className="muted">{bill.notes}</p>}
 <div className="card total">
 <small>Grand total</small>
@@ -92,22 +94,22 @@ export default function Summary({
 <div className="paid-status">
 <span className="badge paid">✓ Host · Paid upfront</span>
 </div>
-) : readOnly ? (
+           ) : readOnly ? (
 <div className="paid-status">
 <span className={`badge ${paid ? 'paid' : 'unpaid'}`}>
-     {paid ? '✓ Paid' : 'Not paid yet'}
+                 {paid ? '✓ Paid' : 'Not paid yet'}
 </span>
 </div>
-) : (
+           ) : (
 <label className="paidrow">
 <input
-     type="checkbox"
-     checked={paid}
-     onChange={() => onTogglePaid(bill.id, p.id)}
-   />
+                 type="checkbox"
+                 checked={paid}
+                 onChange={() => onTogglePaid(bill.id, p.id)}
+               />
 <span>{paid ? 'Transferred ✓' : 'Mark as transferred'}</span>
 </label>
-)}
+           )}
 <div className="acts">
 <button onClick={() => copy(personText(bill, p))}>
 <Copy size={15} /> Copy
@@ -128,34 +130,32 @@ export default function Summary({
        {shareUrl && !readOnly && (
 <>
 <button
-     className="btn"
-     onClick={() => copy(all + '\n\nLink Bill:\n' + shareUrl)}
+             className="btn"
+             onClick={() => copy(all + '\n\nLink Bill:\n' + shareUrl)}
 >
 <Link size={16} /> Copy Bill Link
 </button>
 <a
-     className="btn wa"
-     href={whatsappUrl(all + '\n\nLink Bill:\n' + shareUrl)}
-     target="_blank"
-     rel="noreferrer"
+             className="btn wa"
+             href={whatsappUrl(all + '\n\nLink Bill:\n' + shareUrl)}
+             target="_blank"
+             rel="noreferrer"
 >
 <Share2 size={16} /> Share Bill Link to WhatsApp
 </a>
 </>
-)}
-</>
        )}
-<button className="btn" onClick={() => copy(all)}>
-<Copy size={16} /> Copy full summary
-</button>
-<a className="btn wa" href={whatsappUrl(all)} target="_blank" rel="noreferrer">
-<Share2 size={16} /> Share to WhatsApp
-</a>
        {!readOnly && (
 <div className="acts">
-<button onClick={() => onEdit(bill)}><Pencil size={15} /> Edit</button>
-<button onClick={() => onDuplicate(bill)}><Copy size={15} /> Duplicate</button>
-<button className="danger" onClick={() => onDelete(bill)}><Trash2 size={15} /> Delete</button>
+<button onClick={() => onEdit(bill)}>
+<Pencil size={15} /> Edit
+</button>
+<button onClick={() => onDuplicate(bill)}>
+<Copy size={15} /> Duplicate
+</button>
+<button className="danger" onClick={() => onDelete(bill)}>
+<Trash2 size={15} /> Delete
+</button>
 </div>
        )}
 </div>
