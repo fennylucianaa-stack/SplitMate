@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Plus, Trash2, Copy, Pencil, X } from 'lucide-react';
+import ParticipantChip from './ParticipantChip';
 import { uid, fmt, parseMoney } from '../utils/money';
 import { computeBill, itemTotal } from '../utils/calc';
 import { notify, askText } from '../utils/dialog';
@@ -47,12 +48,23 @@ function People({ bill, set, pool, setPool }) {
   return (
     <>
       <p className="muted">Tap names to include them in this bill.</p>
-      <div className="chips">{pool.map((p) => (
-        <span key={p.id} className={'chip pill' + (has(p.id) ? ' on' : '')}>
-          <button type="button" onClick={() => toggle(p)}>{p.name}</button>
-          <button type="button" aria-label={'Rename ' + p.name} onClick={() => rename(p)}><Pencil size={13} /></button>
-          <button type="button" aria-label={'Remove ' + p.name} onClick={() => remove(p)}><X size={14} /></button>
-        </span>))}</div>
+      <div style={{
+ display: 'flex',
+ flexWrap: 'wrap',
+ gap: 8
+}}>
+ {pool.map((p) => (
+<div key={p.id} style={{
+     opacity: has(p.id) ? 1 : 0.55
+   }}>
+<ParticipantChip
+       name={p.name}
+       onEdit={() => rename(p)}
+       onDelete={() => remove(p)}
+     />
+</div>
+ ))}
+</div>
       <div className="inline"><input placeholder="Add a name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         <button className="btn sm" onClick={add}><Plus size={16} /> Add</button></div>
       {bill.participants.length > 0 && (
