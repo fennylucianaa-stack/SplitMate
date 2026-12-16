@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Plus, Trash2, Copy } from 'lucide-react';
 import ParticipantChip from './ParticipantChip';
 import { uid, fmt, parseMoney } from '../utils/money';
@@ -43,6 +43,7 @@ onClick={() => onToggle(p.id)}
 );
 }
 
+// PEOPLE
 function People({ bill, set, pool, setPool }) {
 const [name, setName] = useState('');
 
@@ -50,32 +51,55 @@ const dup = (n, skip) =>
 pool.some(
 (p) =>
 p.id !== skip &&
-p.name.toLowerCase() === n.toLowerCase()
+p.name.trim().toLowerCase() === n.trim().toLowerCase()
 );
 
 const has = (id) =>
-bill.participants.some((x) => x.id === id);
+bill.participants.some((p) => p.id === id);
 
+// ADD PARTICIPANT
 const add = () => {
 const n = name.trim();
+
 if (!n) return;
-if (dup(n)) return notify('That name already exists.');
 
-const p = { id: uid(), name: n };
+if (dup(n)) {
+notify('That name already exists.');
+return;
+}
 
-setPool([...pool, p]);
-set({ participants: [...bill.participants, p] });
+const p = {
+id: uid(),
+name: n,
+};
+
+// Update participant pool
+setPool((prev) => [...prev, p]);
+
+// Automatically include new participant in current bill
+set({
+participants: [...bill.participants, p],
+});
+
+// Clear input but STAY on People step
 setName('');
 };
 
+// RENAME PARTICIPANT
 const rename = async (p) => {
-const n = ((await askText('Rename participant', p.name)) || '').trim();
+const n = (
+(await askText('Rename participant', p.name)) || ''
+).trim();
 
 if (!n || n === p.name) return;
-if (dup(n, p.id)) return notify('That name already exists.');
 
-setPool(
-pool.map((x) =>
+if (dup(n, p.id)) {
+notify('That name already exists.');
+return;
+}
+
+setPool((prev) =>
+prev.map((x) =>
 x.id === p.id ? { ...x, name: n } : x
 )
 );
@@ -87,20 +111,22 @@ x.id === p.id ? { ...x, name: n } : x
 });
 };
 
-const dropHost = (id) =>
-bill.hostId === id ? '' : bill.hostId;
-
+// REMOVE PARTICIPANT
 const remove = (p) => {
-setPool(pool.filter((x) => x.id !== p.id));
+setPool((prev) =>
+prev.filter((x) => x.id !== p.id)
+);
 
 set({
 participants: bill.participants.filter(
 (x) => x.id !== p.id
 ),
-hostId: dropHost(p.id),
+hostId:
+bill.hostId === p.id ? '' : bill.hostId,
 });
 };
 
+// SELECT / UNSELECT PARTICIPANT
 const toggle = (p) => {
 set(
 has(p.id)
@@ -108,7 +134,8 @@ has(p.id)
 participants: bill.participants.filter(
 (x) => x.id !== p.id
 ),
-hostId: dropHost(p.id),
+hostId:
+bill.hostId === p.id ? '' : bill.hostId,
 }
 : {
 participants: [...bill.participants, p],
@@ -152,10 +179,19 @@ onDelete={() => remove(p)}
 placeholder="Add a name"
 value={name}
 onChange={(e) => setName(e.target.value)}
-onKeyDown={(e) => e.key === 'Enter' && add()}
+onKeyDown={(e) => {
+if (e.key === 'Enter') {
+e.preventDefault();
+add();
+}
+}}
 />
 
-<button className="btn sm" onClick={add}>
+<button
+type="button"
+className="btn sm"
+onClick={add}
+>
 <Plus size={16} /> Add
 </button>
 </div>
@@ -211,6 +247,7 @@ name: e.target.value,
 );
 }
 
+// ITEMS
 function Items({ bill, set }) {
 const ids = bill.participants.map((p) => p.id);
 
@@ -423,6 +460,7 @@ items: bill.items.filter(
 );
 }
 
+// ADJUST
 function Adjust({ bill, set }) {
 const res = useMemo(() => computeBill(bill), [bill]);
 const ids = bill.participants.map((p) => p.id);
@@ -718,6 +756,7 @@ onClick={() => set({ mode: m })}
 );
 }
 
+// MAIN WIZARD
 export default function BillWizard({
 initial,
 pool,
@@ -729,36 +768,39 @@ const [bill, setBill] = useState(initial);
 const [step, setStep] = useState(0);
 const [errors, setErrors] = useState([]);
 
-useEffect(() => {
-setBill(initial);
-setStep(0);
-setErrors([]);
-}, [initial]);
-
 const set = (patch) =>
 setBill((b) => ({ ...b, ...patch }));
 
 const next = () => {
-if (step === 0 && !bill.name.trim())
-return setErrors(['Add a restaurant or venue name.']);
+if (step === 0 && !bill.name.trim()) {
+setErrors(['Add a restaurant or venue name.']);
+return;
+}
 
-if (step === 1 && !bill.participants.length)
-return setErrors(['Select at least one participant.']);
+if (step === 1 && !bill.participants.length) {
+setErrors(['Select at least one participant.']);
+return;
+}
 
 if (
 step === 1 &&
 !bill.participants.some((p) => p.id === bill.hostId)
-)
-return setErrors(['Choose who paid first (the host).']);
+) {
+setErrors(['Choose who paid first (the host).']);
+return;
+}
 
 setErrors([]);
-setStep(step + 1);
+setStep((s) => s + 1);
 };
 
 const finish = () => {
 const e = computeBill(bill).errors;
 
-if (e.length) return setErrors(e);
+if (e.length) {
+setErrors(e);
+return;
+}
 
 onSave(bill);
 };
@@ -769,10 +811,16 @@ return (
 {STEPS.map((s, i) => (
 <button
 key={s}
+type="button"
 className={
 i === step ? 'on' : i < step ? 'done' : ''
 }
-onClick={() => i <= step && setStep(i)}
+onClick={() => {
+if (i <= step) {
+setErrors([]);
+setStep(i);
+}
+}}
 >
 {i + 1}. {s}
 </button>
@@ -786,7 +834,9 @@ Restaurant / venue
 <input
 value={bill.name}
 placeholder="e.g. Hanwo Korean BBQ"
-onChange={(e) => set({ name: e.target.value })}
+onChange={(e) =>
+set({ name: e.target.value })
+}
 />
 </label>
 
@@ -795,7 +845,9 @@ Date
 <input
 type="date"
 value={bill.date}
-onChange={(e) => set({ date: e.target.value })}
+onChange={(e) =>
+set({ date: e.target.value })
+}
 />
 </label>
 
@@ -804,7 +856,9 @@ Notes (optional)
 <textarea
 rows="3"
 value={bill.notes}
-onChange={(e) => set({ notes: e.target.value })}
+onChange={(e) =>
+set({ notes: e.target.value })
+}
 />
 </label>
 
@@ -821,9 +875,13 @@ setPool={setPool}
 />
 )}
 
-{step === 2 && <Items bill={bill} set={set} />}
+{step === 2 && (
+<Items bill={bill} set={set} />
+)}
 
-{step === 3 && <Adjust bill={bill} set={set} />}
+{step === 3 && (
+<Adjust bill={bill} set={set} />
+)}
 
 {errors.length > 0 && (
 <div className="errors">
@@ -846,14 +904,14 @@ Calculate &amp; save
 
 <button
 className="btn ghost"
-onClick={
-step === 0
-? onCancel
-: () => {
+onClick={() => {
+if (step === 0) {
+onCancel();
+} else {
 setErrors([]);
-setStep(step - 1);
+setStep((s) => s - 1);
 }
-}
+}}
 >
 {step === 0 ? 'Cancel' : 'Back'}
 </button>
@@ -861,4 +919,3 @@ setStep(step - 1);
 </div>
 );
 }
-
