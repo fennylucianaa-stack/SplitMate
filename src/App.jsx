@@ -7,7 +7,7 @@ import {
  createBill,
  getSharedBill,
  updateBill,
- deleteBill
+ deleteBill,
 } from './lib/bills';
 import Nav from './components/Nav';
 import Home from './components/Home';
@@ -16,6 +16,7 @@ import Summary from './components/Summary';
 import History from './components/History';
 import Settings from './components/Settings';
 const OWNER_KEY = 'splitmate.owners.v1';
+// Load saved owner tokens
 function loadOwners() {
  try {
    return JSON.parse(localStorage.getItem(OWNER_KEY)) || {};
@@ -24,20 +25,47 @@ function loadOwners() {
  }
 }
 export default function App() {
- const [data, setData] = useState(load);
+ // Main application data
+ const [data, setData] = useState(() => {
+   const saved = load();
+   return {
+     ...saved,
+     people: Array.isArray(saved?.people)
+       ? saved.people
+       : [],
+     transactions: Array.isArray(saved?.transactions)
+       ? saved.transactions
+       : [],
+   };
+ });
  const [owners, setOwners] = useState(loadOwners);
  const [view, setView] = useState({ name: 'home' });
  const [sharedBill, setSharedBill] = useState(null);
  const [loading, setLoading] = useState(false);
  const [error, setError] = useState('');
+ // Update participant pool
+ const setPool = (people) => {
+   setData((current) => ({
+     ...current,
+     people: Array.isArray(people) ? people : [],
+   }));
+ };
+ // Save application data
  useEffect(() => {
    save(data);
  }, [data]);
+ // Save owner tokens
  useEffect(() => {
-   localStorage.setItem(OWNER_KEY, JSON.stringify(owners));
+   localStorage.setItem(
+     OWNER_KEY,
+     JSON.stringify(owners)
+   );
  }, [owners]);
+ // Load shared bill from URL
  useEffect(() => {
-   const match = window.location.pathname.match(/^\/b\/([0-9a-f-]+)\/?$/i);
+   const match = window.location.pathname.match(
+     /^\/b\/([0-9a-f-]+)\/?$/i
+   );
    if (!match) return;
    let cancelled = false;
    async function loadShared() {
@@ -53,21 +81,28 @@ export default function App() {
          }
        }
      } catch (err) {
-       if (!cancelled) setError(err.message || 'Could not load this bill.');
+       if (!cancelled) {
+         setError(
+           err.message || 'Could not load this bill.'
+         );
+       }
      } finally {
-       if (!cancelled) setLoading(false);
+       if (!cancelled) {
+         setLoading(false);
+       }
      }
    }
    loadShared();
-   return () => { cancelled = true; };
+   return () => {
+     cancelled = true;
+   };
  }, []);
+ // Navigation
  const go = (name, extra = {}) => {
    setView({ name, ...extra });
    window.scrollTo(0, 0);
  };
- const setPool = (people) => {
-   setData((d) => ({ ...d, people }));
- };
+ // Save or update bill
  const saveBill = async (bill) => {
    try {
      let savedBill = bill;
@@ -80,43 +115,51 @@ export default function App() {
        );
      } else {
        const result = await createBill(bill);
-       savedBill = { ...bill, id: result.id };
+       savedBill = {
+         ...bill,
+         id: result.id,
+       };
        owner = {
          share_token: result.share_token,
-         edit_token: result.edit_token
+         edit_token: result.edit_token,
        };
        setOwners((current) => ({
          ...current,
-         [result.id]: owner
+         [result.id]: owner,
        }));
      }
-     setData((d) => ({
-       ...d,
+     setData((current) => ({
+       ...current,
        transactions: [
          savedBill,
-         ...d.transactions.filter((t) => t.id !== savedBill.id)
-       ]
+         ...current.transactions.filter(
+           (t) => t.id !== savedBill.id
+         ),
+       ],
      }));
      go('summary', { id: savedBill.id });
    } catch (err) {
      alert('Could not save bill: ' + err.message);
    }
  };
+ // Toggle payment status
  const togglePaid = async (billId, pid) => {
-   const bill = data.transactions.find((t) => t.id === billId);
+   const bill = data.transactions.find(
+     (t) => t.id === billId
+   );
    if (!bill) return;
    const updated = {
      ...bill,
      paid: {
        ...(bill.paid || {}),
-       [pid]: !(bill.paid && bill.paid[pid])
-     }
+       [pid]: !(bill.paid && bill.paid[pid]),
+     },
    };
-   setData((d) => ({
-     ...d,
-     transactions: d.transactions.map((t) =>
+   setData((current) => ({
+     ...current,
+     transactions: current.transactions.map((t) =>
 t.id === billId ? updated : t
-     )
+     ),
    }));
    const owner = owners[billId];
    if (owner) {
@@ -127,31 +170,50 @@ t.id === billId ? updated : t
          updated
        );
      } catch (err) {
-       alert('Could not update payment status: ' + err.message);
+       alert(
+         'Could not update payment status: ' + err.message
+       );
      }
    }
  };
- const edit = (bill) => go('create', { bill });
- const duplicate = (bill) =>
+ // Edit bill
+ const edit = (bill) => {
+   go('create', { bill });
+ };
+ // Duplicate bill
+ const duplicate = (bill) => {
    go('create', {
      bill: {
        ...bill,
        id: uid(),
        name: bill.name + ' (copy)',
        paid: {},
-       createdAt: Date.now()
-     }
+       createdAt: Date.now(),
+     },
    });
+ };
+ // Delete bill
  const remove = async (bill) => {
-   if (!(await askConfirm('Delete "' + bill.name + '"?'))) return;
+   if (
+     !(await askConfirm(
+       'Delete "' + bill.name + '"?'
+     ))
+   ) {
+     return;
+   }
    const owner = owners[bill.id];
    try {
      if (owner) {
-       await deleteBill(owner.share_token, owner.edit_token);
+       await deleteBill(
+         owner.share_token,
+         owner.edit_token
+       );
      }
-     setData((d) => ({
-       ...d,
-       transactions: d.transactions.filter((t) => t.id !== bill.id)
+     setData((current) => ({
+       ...current,
+       transactions: current.transactions.filter(
+         (t) => t.id !== bill.id
+       ),
      }));
      setOwners((current) => {
        const next = { ...current };
@@ -163,40 +225,74 @@ t.id === billId ? updated : t
      alert('Could not delete bill: ' + err.message);
    }
  };
-
+ // Loading shared bill
  if (loading) {
-   return <main className="page">Loading shared bill...</main>;
+   return (
+<main className="page">
+       Loading shared bill...
+</main>
+   );
  }
+ // Error state
  if (error) {
-   return <main className="page">{error}</main>;
+   return (
+<main className="page">
+       {error}
+</main>
+   );
  }
+ // Shared bill page
  if (view.name === 'shared') {
- return (
+   return (
 <>
-<Nav active="history" go={go} hideTabs />
+<Nav
+         active="history"
+         go={go}
+         hideTabs
+       />
 <div className="shared-summary">
-       {sharedBill
-         ? <Summary bill={sharedBill} readOnly />
-         : <main className="page">Bill not found.</main>}
+         {sharedBill ? (
+<Summary
+             bill={sharedBill}
+             readOnly
+           />
+         ) : (
+<main className="page">
+             Bill not found.
+</main>
+         )}
 </div>
 </>
- );
-}
- const bill = view.name === 'summary'
-   ? data.transactions.find((t) => t.id === view.id)
-   : null;
+   );
+ }
+ // Current selected bill
+ const bill =
+   view.name === 'summary'
+     ? data.transactions.find(
+         (t) => t.id === view.id
+       )
+     : null;
  const owner = bill ? owners[bill.id] : null;
  const shareUrl = owner
    ? `${window.location.origin}/b/${owner.share_token}`
    : '';
- const active = { summary: 'history' }[view.name] || view.name;
+ const active =
+   { summary: 'history' }[view.name] || view.name;
  return (
 <>
-<Nav active={active} go={go} />
+<Nav
+       active={active}
+       go={go}
+     />
 <main>
+       {/* HOME */}
        {view.name === 'home' && (
-<Home transactions={data.transactions} go={go} />
+<Home
+           transactions={data.transactions}
+           go={go}
+         />
        )}
+       {/* CREATE BILL */}
        {view.name === 'create' && (
 <BillWizard
            key={view.bill?.id || 'new'}
@@ -207,25 +303,29 @@ t.id === billId ? updated : t
            onCancel={() => go('home')}
          />
        )}
+       {/* BILL SUMMARY */}
        {view.name === 'summary' && (
-         bill
-           ? <Summary
-               bill={bill}
-               go={go}
-               shareUrl={shareUrl}
-               onTogglePaid={togglePaid}
-               onEdit={edit}
-               onDuplicate={duplicate}
-               onDelete={remove}
-             />
-           : <History
-               transactions={data.transactions}
-               go={go}
-               onEdit={edit}
-               onDuplicate={duplicate}
-               onDelete={remove}
-             />
+         bill ? (
+<Summary
+             bill={bill}
+             go={go}
+             shareUrl={shareUrl}
+             onTogglePaid={togglePaid}
+             onEdit={edit}
+             onDuplicate={duplicate}
+             onDelete={remove}
+           />
+         ) : (
+<History
+             transactions={data.transactions}
+             go={go}
+             onEdit={edit}
+             onDuplicate={duplicate}
+             onDelete={remove}
+           />
+         )
        )}
+       {/* HISTORY */}
        {view.name === 'history' && (
 <History
            transactions={data.transactions}
@@ -235,21 +335,34 @@ t.id === billId ? updated : t
            onDelete={remove}
          />
        )}
+       {/* SETTINGS */}
        {view.name === 'settings' && (
 <Settings
            data={data}
-           onResetTx={async () =>
-             (await askConfirm(
+           onResetTx={async () => {
+             const confirmed = await askConfirm(
                'Delete all saved transactions? This cannot be undone.',
                'Reset'
-             )) && setData((d) => ({ ...d, transactions: [] }))
-           }
-           onResetPeople={async () =>
-             (await askConfirm(
+             );
+             if (confirmed) {
+               setData((current) => ({
+                 ...current,
+                 transactions: [],
+               }));
+             }
+           }}
+           onResetPeople={async () => {
+             const confirmed = await askConfirm(
                'Clear saved participants?',
                'Clear'
-             )) && setData((d) => ({ ...d, people: [] }))
-           }
+             );
+             if (confirmed) {
+               setData((current) => ({
+                 ...current,
+                 people: [],
+               }));
+             }
+           }}
          />
        )}
 </main>
