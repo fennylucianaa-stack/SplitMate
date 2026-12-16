@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Plus, Trash2, Copy } from 'lucide-react';
+import { Plus, Trash2, Copy, Pencil } from 'lucide-react';
 import ParticipantChip from './ParticipantChip';
 import { uid, fmt, parseMoney } from '../utils/money';
 import { computeBill, itemTotal } from '../utils/calc';
@@ -43,208 +43,418 @@ onClick={() => onToggle(p.id)}
 );
 }
 
-// PEOPLE
+const BCA_ACCOUNTS_KEY = 'splitmate.bca.accounts.v1';
+function loadBcaAccounts() {
+ try {
+   const saved = JSON.parse(
+     localStorage.getItem(BCA_ACCOUNTS_KEY) || '[]'
+   );
+   return Array.isArray(saved) ? saved : [];
+ } catch {
+   return [];
+ }
+}
 function People({ bill, set, pool, setPool }) {
-const [name, setName] = useState('');
-
-const dup = (n, skip) =>
-pool.some(
-(p) =>
+ const [name, setName] = useState('');
+ const [accounts, setAccounts] = useState(loadBcaAccounts);
+ const [showAccountForm, setShowAccountForm] = useState(false);
+ const [editingAccountId, setEditingAccountId] = useState(null);
+ const [accountNumber, setAccountNumber] = useState('');
+ const [accountName, setAccountName] = useState('');
+ const persistAccounts = (next) => {
+   setAccounts(next);
+   try {
+     localStorage.setItem(
+       BCA_ACCOUNTS_KEY,
+       JSON.stringify(next)
+     );
+   } catch {
+     notify('Could not save BCA account on this device.');
+   }
+ };
+ const openAccountForm = (account = null) => {
+   setEditingAccountId(account?.id || null);
+   setAccountNumber(account?.number || '');
+   setAccountName(account?.name || '');
+   setShowAccountForm(true);
+ };
+ const saveAccount = () => {
+   const number = accountNumber.replace(/\D/g, '');
+   const holder = accountName.trim();
+   if (!number || !holder) {
+     notify('Enter the BCA account number and account holder name.');
+     return;
+   }
+   const account = {
+     id: editingAccountId || uid(),
+     bank: 'BCA',
+     number,
+     name: holder,
+   };
+   const next = editingAccountId
+     ? accounts.map((item) =>
+item.id === editingAccountId ? account : item
+       )
+     : [...accounts, account];
+   persistAccounts(next);
+   set({
+     bca: {
+       number: account.number,
+       name: account.name,
+     },
+   });
+   setShowAccountForm(false);
+   setEditingAccountId(null);
+   setAccountNumber('');
+   setAccountName('');
+ };
+ const chooseAccount = (account) => {
+   set({
+     bca: account
+       ? {
+           number: account.number,
+           name: account.name,
+         }
+       : { number: '', name: '' },
+   });
+ };
+ const deleteAccount = (account) => {
+   if (!window.confirm('Delete this saved BCA account?')) return;
+   persistAccounts(
+     accounts.filter((item) => item.id !== account.id)
+   );
+   if (bill.bca?.number === account.number) {
+     set({ bca: { number: '', name: '' } });
+   }
+ };
+ const dup = (n, skip) =>
+   pool.some(
+     (p) =>
 p.id !== skip &&
-p.name.trim().toLowerCase() === n.trim().toLowerCase()
-);
-
-const has = (id) =>
-bill.participants.some((p) => p.id === id);
-
-// ADD PARTICIPANT
-const add = () => {
-const n = name.trim();
-
-if (!n) return;
-
-if (dup(n)) {
-notify('That name already exists.');
-return;
-}
-
-const p = {
-id: uid(),
-name: n,
-};
-
-// Update participant pool
-setPool((prev) => [...prev, p]);
-
-// Automatically include new participant in current bill
-set({
-participants: [...bill.participants, p],
-});
-
-// Clear input but STAY on People step
-setName('');
-};
-
-// RENAME PARTICIPANT
-const rename = async (p) => {
-const n = (
-(await askText('Rename participant', p.name)) || ''
-).trim();
-
-if (!n || n === p.name) return;
-
-if (dup(n, p.id)) {
-notify('That name already exists.');
-return;
-}
-
-setPool((prev) =>
-prev.map((x) =>
+       p.name.trim().toLowerCase() === n.trim().toLowerCase()
+   );
+ const has = (id) =>
+   bill.participants.some((p) => p.id === id);
+ // ADD PARTICIPANT
+ const add = () => {
+   const n = name.trim();
+   if (!n) return;
+   if (dup(n)) {
+     notify('That name already exists.');
+     return;
+   }
+   const p = {
+     id: uid(),
+     name: n,
+   };
+   setPool((prev) => [...prev, p]);
+   set({
+     participants: [...bill.participants, p],
+   });
+   setName('');
+ };
+ // RENAME PARTICIPANT
+ const rename = async (p) => {
+   const n = (
+     (await askText('Rename participant', p.name)) || ''
+   ).trim();
+   if (!n || n === p.name) return;
+   if (dup(n, p.id)) {
+     notify('That name already exists.');
+     return;
+   }
+   setPool((prev) =>
+     prev.map((x) =>
 x.id === p.id ? { ...x, name: n } : x
-)
-);
-
-set({
-participants: bill.participants.map((x) =>
+     )
+   );
+   set({
+     participants: bill.participants.map((x) =>
 x.id === p.id ? { ...x, name: n } : x
-),
-});
-};
-
-// REMOVE PARTICIPANT
-const remove = (p) => {
-setPool((prev) =>
-prev.filter((x) => x.id !== p.id)
-);
-
-set({
-participants: bill.participants.filter(
-(x) => x.id !== p.id
-),
-hostId:
-bill.hostId === p.id ? '' : bill.hostId,
-});
-};
-
-// SELECT / UNSELECT PARTICIPANT
-const toggle = (p) => {
-set(
-has(p.id)
-? {
-participants: bill.participants.filter(
-(x) => x.id !== p.id
-),
-hostId:
-bill.hostId === p.id ? '' : bill.hostId,
-}
-: {
-participants: [...bill.participants, p],
-}
-);
-};
-
-return (
+     ),
+   });
+ };
+ // REMOVE PARTICIPANT
+ const remove = (p) => {
+   setPool((prev) =>
+     prev.filter((x) => x.id !== p.id)
+   );
+   set({
+     participants: bill.participants.filter(
+       (x) => x.id !== p.id
+     ),
+     hostId: bill.hostId === p.id ? '' : bill.hostId,
+   });
+ };
+ // SELECT PARTICIPANT
+ const toggle = (p) => {
+   set(
+     has(p.id)
+       ? {
+           participants: bill.participants.filter(
+             (x) => x.id !== p.id
+           ),
+           hostId: bill.hostId === p.id ? '' : bill.hostId,
+         }
+       : {
+           participants: [...bill.participants, p],
+         }
+   );
+ };
+ const selectedAccount = accounts.find(
+   (account) =>
+     account.number === bill.bca?.number &&
+     account.name === bill.bca?.name
+ );
+ return (
 <>
 <p className="muted">
-Tap names to include them in this bill.
+       Tap names to include them in this bill.
 </p>
-
 <div
-style={{
-display: 'flex',
-flexWrap: 'wrap',
-gap: 8,
-}}
+       style={{
+         display: 'flex',
+         flexWrap: 'wrap',
+         gap: 8,
+       }}
 >
-{pool.map((p) => (
+       {pool.map((p) => (
 <div
-key={p.id}
-style={{
-opacity: has(p.id) ? 1 : 0.55,
-}}
+           key={p.id}
+           style={{ opacity: has(p.id) ? 1 : 0.55 }}
 >
 <ParticipantChip
-name={p.name}
-selected={has(p.id)}
-onToggle={() => toggle(p)}
-onEdit={() => rename(p)}
-onDelete={() => remove(p)}
-/>
+             name={p.name}
+             selected={has(p.id)}
+             onToggle={() => toggle(p)}
+             onEdit={() => rename(p)}
+             onDelete={() => remove(p)}
+           />
 </div>
-))}
+       ))}
 </div>
-
 <div className="inline">
 <input
-placeholder="Add a name"
-value={name}
-onChange={(e) => setName(e.target.value)}
-onKeyDown={(e) => {
-if (e.key === 'Enter') {
-e.preventDefault();
-add();
-}
-}}
-/>
-
+         placeholder="Add a name"
+         value={name}
+         onChange={(e) => setName(e.target.value)}
+         onKeyDown={(e) => {
+           if (e.key === 'Enter') {
+             e.preventDefault();
+             add();
+           }
+         }}
+       />
 <button
-type="button"
-className="btn sm"
-onClick={add}
+         type="button"
+         className="btn sm"
+         onClick={add}
 >
 <Plus size={16} /> Add
 </button>
 </div>
-
-{bill.participants.length > 0 && (
+     {bill.participants.length > 0 && (
 <div className="card pad">
 <b>Who paid first? (Host)</b>
 <small>
-The host pays the restaurant and gets paid back
-by everyone else.
+           The host pays the restaurant and gets paid back
+           by everyone else.
 </small>
-
 <Chips
-people={bill.participants}
-selected={[bill.hostId]}
-onToggle={(id) => set({ hostId: id })}
-/>
-
-<label>
-BCA account number (optional)
-<input
-inputMode="numeric"
-placeholder="e.g. 1234567890"
-value={bill.bca?.number || ''}
-onChange={(e) =>
-set({
-bca: {
-...bill.bca,
-number: e.target.value.replace(/\D/g, ''),
-},
-})
-}
-/>
-</label>
-
-<label>
-Account holder name (optional)
-<input
-value={bill.bca?.name || ''}
-onChange={(e) =>
-set({
-bca: {
-...bill.bca,
-name: e.target.value,
-},
-})
-}
-/>
-</label>
+           people={bill.participants}
+           selected={[bill.hostId]}
+           onToggle={(id) => set({ hostId: id })}
+         />
+<div style={{ marginTop: 22 }}>
+<div style={{ marginBottom: 6 }}>
+<b style={{ fontSize: 18 }}>
+               Dompet Penerima 💳
+</b>{' '}
+<span className="muted">(Optional)</span>
 </div>
-)}
+<p className="muted" style={{ marginTop: 4 }}>
+             Pilih rekening BCA agar teman gampang membayarnya.
+</p>
+<div
+             style={{
+               display: 'grid',
+               gridTemplateColumns:
+                 'repeat(auto-fit, minmax(190px, 1fr))',
+               gap: 12,
+             }}
+>
+<button
+               type="button"
+               onClick={() => openAccountForm()}
+               style={{
+                 minHeight: 170,
+                 border: '2px dashed #c9dff1',
+                 borderRadius: 18,
+                 background: '#f8fbff',
+                 color: '#72a9d5',
+                 display: 'flex',
+                 flexDirection: 'column',
+                 alignItems: 'center',
+                 justifyContent: 'center',
+                 gap: 8,
+                 cursor: 'pointer',
+                 font: 'inherit',
+               }}
+>
+<Plus size={34} />
+<b>Tambah rekening</b>
+</button>
+             {accounts.map((account) => {
+               const selected =
+                 selectedAccount?.id === account.id;
+               return (
+<div
+                   key={account.id}
+                   role="button"
+                   tabIndex={0}
+                   onClick={() => chooseAccount(account)}
+                   onKeyDown={(e) => {
+                     if (
+                       e.key === 'Enter' ||
+                       e.key === ' '
+                     ) {
+                       e.preventDefault();
+                       chooseAccount(account);
+                     }
+                   }}
+                   style={{
+                     minHeight: 170,
+                     padding: 18,
+                     border: selected
+                       ? '2px solid #e5b934'
+                       : '1px solid #dce3ed',
+                     borderRadius: 18,
+                     background: selected
+                       ? '#fffdf5'
+                       : '#fff',
+                     textAlign: 'left',
+                     cursor: 'pointer',
+                   }}
+>
+<div
+                     style={{
+                       color: '#1769aa',
+                       fontSize: 27,
+                       fontWeight: 900,
+                     }}
+>
+                     BCA
+</div>
+<div
+                     style={{
+                       marginTop: 22,
+                       color: '#64748b',
+                       fontWeight: 700,
+                     }}
+>
+                     {account.name}
+</div>
+<div
+                     style={{
+                       color: '#94a3b8',
+                       fontWeight: 700,
+                       letterSpacing: 1,
+                     }}
+>
+                     BCA
+</div>
+<div
+                     style={{
+                       marginTop: 8,
+                       color: '#1e293b',
+                       fontSize: 24,
+                       fontWeight: 800,
+                       letterSpacing: 2,
+                     }}
+>
+                     ••{account.number.slice(-4)}
+</div>
+<div
+                     style={{
+                       display: 'flex',
+                       gap: 12,
+                       marginTop: 10,
+                     }}
+                     onClick={(e) => e.stopPropagation()}
+>
+<button
+                       type="button"
+                       className="link"
+                       onClick={() => openAccountForm(account)}
+>
+<Pencil size={14} /> Edit
+</button>
+<button
+                       type="button"
+                       className="link danger"
+                       onClick={() => deleteAccount(account)}
+>
+<Trash2 size={14} /> Delete
+</button>
+</div>
+</div>
+               );
+             })}
+</div>
+           {showAccountForm && (
+<div
+               className="card pad"
+               style={{ marginTop: 14 }}
+>
+<b>
+                 {editingAccountId
+                   ? 'Edit BCA account'
+                   : 'Tambah rekening BCA'}
+</b>
+<label>
+                 Nomor rekening BCA
+<input
+                   inputMode="numeric"
+                   placeholder="Masukkan nomor rekening"
+                   value={accountNumber}
+                   onChange={(e) =>
+                     setAccountNumber(
+                       e.target.value.replace(/\D/g, '')
+                     )
+                   }
+                 />
+</label>
+<label>
+                 Nama pemilik rekening
+<input
+                   placeholder="Sesuai nama rekening"
+                   value={accountName}
+                   onChange={(e) =>
+                     setAccountName(e.target.value)
+                   }
+                 />
+</label>
+<div className="acts">
+<button
+                   type="button"
+                   onClick={saveAccount}
+>
+                   Simpan rekening
+</button>
+<button
+                   type="button"
+                   onClick={() => setShowAccountForm(false)}
+>
+                   Batal
+</button>
+</div>
+</div>
+           )}
+</div>
+</div>
+     )}
 </>
-);
+ );
 }
 
 // ITEMS
