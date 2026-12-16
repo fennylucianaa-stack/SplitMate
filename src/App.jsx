@@ -44,12 +44,20 @@ export default function App() {
  const [loading, setLoading] = useState(false);
  const [error, setError] = useState('');
  // Update participant pool
- const setPool = (people) => {
-   setData((current) => ({
+ const setPool = (update) => {
+ setData((current) => {
+   const nextPeople =
+     typeof update === 'function'
+       ? update(current.people)
+       : update;
+   return {
      ...current,
-     people: Array.isArray(people) ? people : [],
-   }));
- };
+     people: Array.isArray(nextPeople)
+       ? nextPeople
+       : current.people,
+   };
+ });
+};
  // Save application data
  useEffect(() => {
    save(data);
