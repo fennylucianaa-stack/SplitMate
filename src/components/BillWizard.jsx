@@ -287,7 +287,7 @@ x.id === p.id ? { ...x, name: n } : x
                type="button"
                onClick={() => openAccountForm()}
                style={{
-                 minHeight: 170,
+                 minHeight: 120,
                  border: '2px dashed #c9dff1',
                  borderRadius: 18,
                  background: '#f8fbff',
