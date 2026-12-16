@@ -325,17 +325,18 @@ x.id === p.id ? { ...x, name: n } : x
        src="/bca-logo.png"
        alt="BCA"
        style={{
-         width: 150,
-         height: 45,
+         width: 200,
+         height: 65,
          objectFit: 'contain',
          objectPosition: 'left center',
-         marginBottom: 4,
+         marginBottom: 16,
        }}
      />
 <div style={{
-       color: '#64748b',
+ marginTop: 8,      
+ color: '#64748b',
        fontWeight: 700,
-       fontSize: 14,
+       fontSize: 16,
      }}>
        {account.name}
 </div>
