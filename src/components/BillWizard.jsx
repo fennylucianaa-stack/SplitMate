@@ -265,7 +265,7 @@ x.id === p.id ? { ...x, name: n } : x
            selected={[bill.hostId]}
            onToggle={(id) => set({ hostId: id })}
          />
-<div style={{ marginTop: 22 }}>
+<div style={{ marginTop: 8 }}>
 <div style={{ marginBottom: 6 }}>
 <b style={{ fontSize: 18 }}>
                Dompet Penerima 💳
@@ -325,11 +325,11 @@ x.id === p.id ? { ...x, name: n } : x
        src="/bca-logo.png"
        alt="BCA"
        style={{
-         width: 90,
-         height: 30,
+         width: 150,
+         height: 45,
          objectFit: 'contain',
          objectPosition: 'left center',
-         marginBottom: 8,
+         marginBottom: 4,
        }}
      />
 <div style={{
