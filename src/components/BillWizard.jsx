@@ -305,101 +305,78 @@ x.id === p.id ? { ...x, name: n } : x
 <b>Tambah rekening</b>
 </button>
              {accounts.map((account) => {
-               const selected =
-                 selectedAccount?.id === account.id;
-               return (
+ const selected = selectedAccount?.id === account.id;
+ return (
 <div
-                   key={account.id}
-                   role="button"
-                   tabIndex={0}
-                   onClick={() => chooseAccount(account)}
-                   onKeyDown={(e) => {
-                     if (
-                       e.key === 'Enter' ||
-                       e.key === ' '
-                     ) {
-                       e.preventDefault();
-                       chooseAccount(account);
-                     }
-                   }}
-                   style={{
-                     minHeight: 170,
-                     padding: 18,
-                     border: selected
-                       ? '2px solid #e5b934'
-                       : '1px solid #dce3ed',
-                     borderRadius: 18,
-                     background: selected
-                       ? '#fffdf5'
-                       : '#fff',
-                     textAlign: 'left',
-                     cursor: 'pointer',
-                   }}
+     key={account.id}
+     style={{
+       minHeight: 125,
+       padding: 14,
+       border: selected
+         ? '2px solid #e5b934'
+         : '1px solid #dce3ed',
+       borderRadius: 16,
+       background: selected ? '#fffdf5' : '#fff',
+       cursor: 'pointer',
+     }}
+     onClick={() => chooseAccount(account)}
 >
-<div
-                     style={{
-                       color: '#1769aa',
-                       fontSize: 27,
-                       fontWeight: 900,
-                     }}
->
-                     BCA
+<img
+       src="/bca-logo.png"
+       alt="BCA"
+       style={{
+         width: 90,
+         height: 30,
+         objectFit: 'contain',
+         objectPosition: 'left center',
+         marginBottom: 8,
+       }}
+     />
+<div style={{
+       color: '#64748b',
+       fontWeight: 700,
+       fontSize: 14,
+     }}>
+       {account.name}
+</div>
+<div style={{
+       color: '#94a3b8',
+       fontWeight: 700,
+       fontSize: 12,
+     }}>
+       BCA
+</div>
+<div style={{
+       color: '#1e293b',
+       fontSize: 19,
+       fontWeight: 800,
+       letterSpacing: 2,
+       marginTop: 4,
+     }}>
+       ••{account.number.slice(-4)}
 </div>
 <div
-                     style={{
-                       marginTop: 22,
-                       color: '#64748b',
-                       fontWeight: 700,
-                     }}
->
-                     {account.name}
-</div>
-<div
-                     style={{
-                       color: '#94a3b8',
-                       fontWeight: 700,
-                       letterSpacing: 1,
-                     }}
->
-                     BCA
-</div>
-<div
-                     style={{
-                       marginTop: 8,
-                       color: '#1e293b',
-                       fontSize: 24,
-                       fontWeight: 800,
-                       letterSpacing: 2,
-                     }}
->
-                     ••{account.number.slice(-4)}
-</div>
-<div
-                     style={{
-                       display: 'flex',
-                       gap: 12,
-                       marginTop: 10,
-                     }}
-                     onClick={(e) => e.stopPropagation()}
+       style={{ display: 'flex', gap: 12, marginTop: 8 }}
+       onClick={(e) => e.stopPropagation()}
 >
 <button
-                       type="button"
-                       className="link"
-                       onClick={() => openAccountForm(account)}
+         type="button"
+         className="link"
+         onClick={() => openAccountForm(account)}
 >
-<Pencil size={14} /> Edit
+<Pencil size={13} /> Edit
 </button>
 <button
-                       type="button"
-                       className="link danger"
-                       onClick={() => deleteAccount(account)}
+         type="button"
+         className="link danger"
+         onClick={() => deleteAccount(account)}
 >
-<Trash2 size={14} /> Delete
+<Trash2 size={13} /> Delete
 </button>
 </div>
 </div>
-               );
-             })}
+ );
+})}
 </div>
            {showAccountForm && (
 <div
