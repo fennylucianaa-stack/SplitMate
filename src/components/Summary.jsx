@@ -1,44 +1,84 @@
-import { useMemo, useState } from ‘react’; import { ArrowLeft, Copy,
-Share2, Pencil, Trash2, CheckCircle2, Link, } from ‘lucide-react’;
-import { computeBill } from ‘../utils/calc’; import { isPaid, paidStats
-} from ‘../utils/payments’; import { fmt } from ‘../utils/money’; import
-{ summaryText, personText, whatsappUrl, copyText, dateText, } from
-‘../utils/share’;
-const Row = ({ k, v, neg }) => v ? (
+import { useMemo, useState } from 'react';
+import {
+ ArrowLeft,
+ Copy,
+ Share2,
+ Pencil,
+ Trash2,
+ CheckCircle2,
+ Link,
+} from 'lucide-react';
+import { computeBill } from '../utils/calc';
+import { isPaid, paidStats } from '../utils/payments';
+import { fmt } from '../utils/money';
+import {
+ summaryText,
+ personText,
+ whatsappUrl,
+ copyText,
+ dateText,
+} from '../utils/share';
+const Row = ({ k, v, neg }) =>
+ v ? (
+<div className="row">
 <span>{k}</span>
 <span>{neg ? '-' : ''}{fmt(v)}</span>
 </div>
-) : null;
-export default function Summary({ bill, go, onEdit, onDuplicate,
-onDelete, onTogglePaid, shareUrl = ’‘, readOnly = false, }) { const r =
-useMemo(() => computeBill(bill), [bill]); const [msg, setMsg] =
-useState(’’);
-const copy = async (t) => { await copyText(t); setMsg(‘Copied!’);
-setTimeout(() => setMsg(’’), 1500); };
-const all = summaryText(bill, r); const host =
-bill.participants.find((p) => p.id === bill.hostId); const st =
-paidStats(bill); const bca = bill.bca && bill.bca.number ? bill.bca :
-null;
-return (
+ ) : null;
+export default function Summary({
+ bill,
+ go,
+ onEdit,
+ onDuplicate,
+ onDelete,
+ onTogglePaid,
+ shareUrl = '',
+ readOnly = false,
+}) {
+ const r = useMemo(() => computeBill(bill), [bill]);
+ const [msg, setMsg] = useState('');
+ const copy = async (t) => {
+   await copyText(t);
+   setMsg('Copied!');
+   setTimeout(() => setMsg(''), 1500);
+ };
+ const all = summaryText(bill, r);
+ const host = bill.participants.find(
+   (p) => p.id === bill.hostId
+ );
+ const st = paidStats(bill);
+ const bca =
+   bill.bca && bill.bca.number ? bill.bca : null;
+ return (
+<div className="page">
      {!readOnly && (
-<button className="link back" onClick={() => go('history')}>
+<button
+         className="link back"
+         onClick={() => go('history')}
+>
 <ArrowLeft size={16} /> History
 </button>
      )}
 <div className="between">
 <h2>{bill.name}</h2>
-       {st.all && <span className="badge paid">PAID</span>}
+       {st.all && (
+<span className="badge paid">PAID</span>
+       )}
 </div>
 <small>
        {dateText(bill.date)} · {bill.participants.length} participants ·{' '}
-       {bill.mode === 'equal' ? 'Equal split' : 'Item-based split'}
+       {bill.mode === 'equal'
+         ? 'Equal split'
+         : 'Item-based split'}
 </small>
-     {bill.notes && <p className="muted">{bill.notes}</p>}
+     {bill.notes && (
+<p className="muted">{bill.notes}</p>
+     )}
 <div className="card total">
 <small>Grand total</small>
 <b>{fmt(r.grand)}</b>
 <span className={r.balanced ? 'ok' : 'bad'}>
-<CheckCircle2 size={16} />{' '}
+<CheckCircle2 size={16} />
          {r.balanced
            ? 'All payments are balanced!'
            : 'Payments do not add up'}
@@ -52,9 +92,14 @@ return (
 <div className="between">
 <span>
                BCA {bca.number}
-               {bca.name ? ' a.n. ' + bca.name : ''}
+               {bca.name
+                 ? ' a.n. ' + bca.name
+                 : ''}
 </span>
-<button className="link" onClick={() => copy(bca.number)}>
+<button
+               className="link"
+               onClick={() => copy(bca.number)}
+>
                Copy number
 </button>
 </div>
@@ -62,12 +107,16 @@ return (
 </div>
      )}
 <div className="between">
-<small>{st.paid} of {st.total} paid</small>
+<small>
+         {st.paid} of {st.total} paid
+</small>
 <div className="bar" aria-hidden="true">
 <i
            style={{
              width:
-               (st.total ? (st.paid / st.total) * 100 : 0) + '%',
+               (st.total
+                 ? (st.paid / st.total) * 100
+                 : 0) + '%',
            }}
          />
 </div>
@@ -83,16 +132,28 @@ return (
        return (
 <div
            key={p.id}
-           className={'card pad person' + (paid ? ' paidcard' : '')}
+           className={
+             'card pad person' +
+             (paid ? ' paidcard' : '')
+           }
 >
 <div className="between">
 <b>
-               {p.name} {isHost && <span className="badge">Host</span>}
+               {p.name}{' '}
+               {isHost && (
+<span className="badge">Host</span>
+               )}
 </b>
-<b className="blue">{fmt(p.final)}</b>
+<b className="blue">
+               {fmt(p.final)}
+</b>
 </div>
            {p.items.map((i, n) => (
-<Row key={n} k={i.name} v={i.amount} />
+<Row
+               key={n}
+               k={i.name}
+               v={i.amount}
+             />
            ))}
            {bill.mode === 'item' && (
 <div className="sep">
@@ -100,16 +161,26 @@ return (
 <Row k="Service charge" v={p.service} />
 <Row k="Tax" v={p.tax} />
 <Row k="Additional fees" v={p.fees} />
-<Row k="Discount" v={p.discount} neg />
+<Row
+                 k="Discount"
+                 v={p.discount}
+                 neg
+               />
 </div>
            )}
            {isHost ? (
 <div className="paid-status">
-<span className="badge paid">✓ Host · Paid upfront</span>
+<span className="badge paid">
+                 ✓ Host · Paid upfront
+</span>
 </div>
            ) : readOnly ? (
 <div className="paid-status">
-<span className={`badge ${paid ? 'paid' : 'unpaid'}`}>
+<span
+                 className={`badge ${
+                   paid ? 'paid' : 'unpaid'
+                 }`}
+>
                  {paid ? '✓ Paid' : 'Not paid yet'}
 </span>
 </div>
@@ -118,15 +189,23 @@ return (
 <input
                  type="checkbox"
                  checked={paid}
-                 onChange={() => onTogglePaid(bill.id, p.id)}
+                 onChange={() =>
+                   onTogglePaid(bill.id, p.id)
+                 }
                />
 <span>
-                 {paid ? 'Transferred ✓' : 'Mark as transferred'}
+                 {paid
+                   ? 'Transferred ✓'
+                   : 'Mark as transferred'}
 </span>
 </label>
            )}
 <div className="acts">
-<button onClick={() => copy(personText(bill, p))}>
+<button
+               onClick={() =>
+                 copy(personText(bill, p))
+               }
+>
 <Copy size={15} /> Copy
 </button>
 <a
@@ -140,13 +219,13 @@ return (
 <a
                  href={whatsappUrl(
                    p.name +
-                     ' has transferred ' +
-                     fmt(p.final) +
-                     ' to ' +
-                     host.name +
-                     ' for ' +
-                     bill.name +
-                     '.'
+                   ' has transferred ' +
+                   fmt(p.final) +
+                   ' to ' +
+                   host.name +
+                   ' for ' +
+                   bill.name +
+                   '.'
                  )}
                  target="_blank"
                  rel="noreferrer"
@@ -164,7 +243,9 @@ return (
          onClick={() =>
            copy(
              all +
-               (shareUrl ? '\n\nLink Bill:\n' + shareUrl : '')
+             (shareUrl
+               ? '\n\nLink Bill:\n' + shareUrl
+               : '')
            )
          }
 >
@@ -173,7 +254,10 @@ return (
 <a
          className="btn wa"
          href={whatsappUrl(
-           all + (shareUrl ? '\n\nLink Bill:\n' + shareUrl : '')
+           all +
+           (shareUrl
+             ? '\n\nLink Bill:\n' + shareUrl
+             : '')
          )}
          target="_blank"
          rel="noreferrer"
@@ -188,12 +272,15 @@ return (
 <button onClick={() => onDuplicate(bill)}>
 <Copy size={15} /> Duplicate
 </button>
-<button className="danger" onClick={() => onDelete(bill)}>
+<button
+             className="danger"
+             onClick={() => onDelete(bill)}
+>
 <Trash2 size={15} /> Delete
 </button>
 </div>
        )}
 </div>
-     {/* Close the outer page container. */}
 </div>
-); }
+ );
+}
