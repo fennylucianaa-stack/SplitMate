@@ -13,13 +13,13 @@ const payBlock = (b) => {
 
 export function summaryText(b, r) {
   const rows = r.people.map((p, i) => (i + 1) + '. ' + p.name + ' – ' + fmt(p.final)).join('\n');
-  return 'SPLITMATE – BILL SUMMARY\n\nRestaurant: ' + b.name + '\nDate: ' + dateText(b.date) +
-    '\n\nPAYMENT BREAKDOWN:\n\n' + rows + '\n\nGRAND TOTAL: ' + fmt(r.grand) + payBlock(b) + '\n\nThank you for using SplitMate!';
+  return 'BILL SUMMARY\n\nRestaurant: ' + b.name + '\nDate: ' + dateText(b.date) +
+    '\n\nPAYMENT BREAKDOWN:\n\n' + rows + '\n\nGRAND TOTAL: ' + fmt(r.grand) + payBlock(b) + '\n\n';
 }
 export function personText(b, p) {
   const items = p.items.map((i) => '- ' + i.name + ': ' + fmt(i.amount)).join('\n');
   return 'SPLITMATE – YOUR PAYMENT\n\nRestaurant: ' + b.name + '\nDate: ' + dateText(b.date) + '\n\n' + p.name +
-    (items ? '\n' + items : '') + '\n\nAMOUNT TO PAY: ' + fmt(p.final) + payBlock(b) + '\n\nThank you for using SplitMate!';
+    (items ? '\n' + items : '') + '\n\nAMOUNT TO PAY: ' + fmt(p.final) + payBlock(b) + '\n\n';
 }
 export const whatsappUrl = (text) => 'https://wa.me/?text=' + encodeURIComponent(text);
 export async function copyText(text) {
